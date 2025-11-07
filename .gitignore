@@ -8,3 +8,4 @@ v17/
 .vs/
 *.user
 *.sln.docstates
+/deploy/data
