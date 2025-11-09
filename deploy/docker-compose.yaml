@@ -73,3 +73,73 @@ services:
       - "5349:80"
     volumes:
       - ./data/seq:/data
+      
+  apigateway:
+    build:
+      context: ../src
+      dockerfile: ApiGateway/Dockerfile
+    container_name: apigateway
+    depends_on:
+      - kafka
+      - orchestrator
+      - postgres
+    environment:
+      Kafka:Host: kafka:9093
+      ConnectionStrings__Workflows: Host=postgres;Database=workflows;Username=postgres;Password=postgres
+      ASPNETCORE_URLS: http://+:8080
+    ports:
+      - "5000:8080"   # внешний порт для клиентов
+    restart: unless-stopped
+    
+  orchestrator:
+    build:
+      context: ../src
+      dockerfile: Orchestrator/Dockerfile
+    container_name: orchestrator
+    depends_on:
+      - kafka
+      - postgres
+    environment:
+      Kafka:Host: kafka:9093
+      ConnectionStrings__Workflows: Host=postgres;Database=workflows;Username=postgres;Password=postgres
+      ASPNETCORE_URLS: http://+:8081
+    # если хочешь смотреть /health с хоста:
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+    
+  inventory-worker:
+    build:
+      context: ../src
+      dockerfile: Workers.Inventory/Dockerfile
+    container_name: inventory-worker
+    depends_on:
+      - kafka
+    environment:
+      Kafka:Host: kafka:9093
+      ASPNETCORE_URLS: http://+:8082
+    restart: unless-stopped
+    
+  paymnent-worker:
+    build:
+      context: ../src
+      dockerfile: Workers.Payment/Dockerfile
+    container_name: paymnent-worker
+    depends_on:
+      - kafka
+    environment:
+      Kafka:Host: kafka:9093
+      ASPNETCORE_URLS: http://+:8083
+    restart: unless-stopped
+    
+  email-worker:
+    build:
+      context: ../src
+      dockerfile: Workers.Email/Dockerfile
+    container_name: email-worker
+    depends_on:
+      - kafka
+    environment:
+      Kafka:Host: kafka:9093
+      ASPNETCORE_URLS: http://+:8084
+    restart: unless-stopped
